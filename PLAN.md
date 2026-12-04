@@ -22,7 +22,7 @@ Automatizar o pipeline semanal de geração, diagramação e distribuição do b
 
   * **Google Drive API v3:** Criação de pastas datadas no Shared Drive da igreja e atualização *in-place* do arquivo do site (`boletim.pdf`).
 
-  * **Gmail API / SMTP Workspace:** Envio de e-mail automático para o Google Group `ypcom.tech@igrejayonhap.com.br` com anexo e links diretos.
+  * **Gmail API v1:** Envio de e-mail automático *keyless* (Service Account + *Domain-Wide Delegation*) para o Google Group `ypcom.tech@igrejayonhap.com.br` com anexo e links diretos.
 
 * **Infraestrutura Cloud (GCP):**
 
@@ -94,19 +94,23 @@ Usar `PyMuPDF` (`pymupdf`) com dimensões padrão A4 (`595 x 842 pt` retrato / `
 
 ### Etapa 3: Upload e Atualização no Google Drive (`src/drive_uploader.py`)
 
-* **Importante:** Todas as chamadas da Drive API devem incluir `supportsAllDrives=True` e `includeItemsFromAllDrives=True` para operar dentro do **Drive Compartilhado (Shared Drive)** da igreja.
+* **Autenticação:** Application Default Credentials (`google.auth.default()`) — operando sem chave JSON via Service Account Impersonation localmente e identidade anexada no Cloud Run Job.
 
-* **Pasta Datada (Arquivo Histórico):**
+* **Importante:** Todas as chamadas da Drive API devem incluir `supportsAllDrives=True` (e `includeItemsFromAllDrives=True` nas listagens) para operar dentro do **Drive Compartilhado (Shared Drive)** da igreja.
 
-  * Dentro da pasta raiz `DRIVE_HISTORY_FOLDER_ID`, buscar se já existe uma pasta com o nome `{YYYY-MM-DD}`.
+* **Pasta Anual e Subpasta Datada (Arquivo Histórico):**
 
-  * Se não existir, criar a pasta `{YYYY-MM-DD}` e capturar seu `webViewLink` (URL direta da pasta).
+  * Dentro da pasta raiz do boletim (`DRIVE_HISTORY_FOLDER_ID`), buscar se já existe uma subpasta do ano `{YYYY}` (ex: `2026`). Se não existir (ex: virada de ano), criá-la automaticamente.
+
+  * Dentro da pasta `{YYYY}`, buscar se já existe uma subpasta da semana `{YYYY-MM-DD}` (ex: `2026-12-06`).
+
+  * Se não existir, criar a pasta `{YYYY-MM-DD}` dentro de `{YYYY}` e capturar seu `webViewLink` (URL direta da pasta).
 
   * Fazer upload dos 4 arquivos prefixados (`{YYYY-MM-DD}_frente_verso.pdf`, `{YYYY-MM-DD}_compacto.pdf`, `{YYYY-MM-DD}_impresso_kr.pdf`, `{YYYY-MM-DD}_boletim_whatsapp.png`). Se já existirem arquivos com esses nomes na pasta (ex: reexecução no sábado), atualizar o conteúdo deles (`files().update`) para evitar duplicidade.
 
 * **Substituição no Site (`boletim.pdf` — Preservando Embed ID):**
 
-  * Na pasta do site (`DRIVE_SITE_FOLDER_ID`), **NÃO** apagar, criar novo arquivo nem renomear o arquivo de destino.
+  * No arquivo do site (`DRIVE_SITE_FILE_ID`, opcionalmente validado contra `DRIVE_SITE_FOLDER_ID`), **NÃO** apagar, criar novo arquivo nem renomear o arquivo de destino.
 
   * Executar `service.files().update(fileId=DRIVE_SITE_FILE_ID, media_body=MediaFileUpload('{YYYY-MM-DD}_compacto.pdf'), supportsAllDrives=True)` para substituir o conteúdo binário do **`boletim.pdf`** existente, mantendo seu nome (`boletim.pdf`) e o link embedado no site intactos.
 
@@ -114,11 +118,11 @@ Usar `PyMuPDF` (`pymupdf`) com dimensões padrão A4 (`595 x 842 pt` retrato / `
 
 * Ao concluir os uploads no Drive, disparar um e-mail automático para o Google Group da equipe de comunicação (`NOTIFY_EMAIL_TO=ypcom.tech@igrejayonhap.com.br`):
 
-  * **Método de envio:** Gmail API (via Service Account com *Domain-Wide Delegation* delegando a conta institucional `tecnologia@igrejayonhap.com.br` ou conta de envio configurada) ou SMTP autenticado do Google Workspace (`smtp.gmail.com:587` com App Password armazenada no Secret Manager).
+  * **Método de envio:** **Gmail API v1** via Service Account *keyless* (`google.auth.iam.Signer` + *Domain-Wide Delegation* restrita ao escopo `https://www.googleapis.com/auth/gmail.send`, personificando a conta institucional `SENDER_EMAIL=ypcom@igrejayonhap.com.br`).
 
   * **Assunto:** `[Boletim Dominical] Arquivos prontos - {DD/MM/YYYY}`
 
-  * **Corpo do E-mail:**
+  * **Corpo do E-mail (Texto + HTML):**
 
     * Aviso de que o boletim foi diagramado, salvo no histórico e atualizado no site (`boletim.pdf`).
 
@@ -128,7 +132,7 @@ Usar `PyMuPDF` (`pymupdf`) com dimensões padrão A4 (`595 x 842 pt` retrato / `
 
   * **Anexo:** Anexar diretamente o arquivo `{YYYY-MM-DD}_boletim_whatsapp.png` para que qualquer administrador do canal consiga baixar e postar no WhatsApp pelo celular em segundos.
 
-* *Nota de resiliência:* Executar o envio de e-mail dentro de um bloco `try/except` isolado, garantindo que eventual falha de SMTP não invalide os uploads já concluídos no Drive/Site.
+* *Nota de resiliência:* Executar o envio de e-mail dentro de um bloco `try/except` isolado no orquestrador, garantindo que eventual falha de envio não invalide os uploads já concluídos no Drive/Site.
 
 *(Nota: A integração direta com mensageiros instantâneos — Telegram, Discord ou KakaoTalk — fica mapeada como evolução futura em um módulo opcional `src/chat_notifier.py`).*
 
@@ -176,10 +180,9 @@ DRIVE_HISTORY_FOLDER_ID=
 DRIVE_SITE_FOLDER_ID=
 DRIVE_SITE_FILE_ID=
 
-# Notificação por E-mail (Google Workspace)
+# Notificação por E-mail (Gmail API + Domain-Wide Delegation)
 NOTIFY_EMAIL_TO=ypcom.tech@igrejayonhap.com.br
-SMTP_SENDER_EMAIL=tecnologia@igrejayonhap.com.br
-SMTP_APP_PASSWORD=
+SENDER_EMAIL=ypcom@igrejayonhap.com.br
 ```
 
 ## 6. Roteiro de Implementação (Tasks para os Agentes)
@@ -188,9 +191,9 @@ SMTP_APP_PASSWORD=
 
 * [x] **Task 2 (Canva Client):** Implementar `src/canva_client.py` com suporte a refresh token OAuth2, disparo de export job em PNG das 2 páginas (`CANVA_PAGE_KR` e `CANVA_PAGE_PT`) e download assíncrono/polling.
 
-* [ ] **Task 3 (Google Drive Uploader):** Implementar `src/drive_uploader.py` com suporte a Shared Drives, criação/reuso de pasta datada `{YYYY-MM-DD}` (retornando o `webViewLink` da pasta) e atualização *in-place* do `DRIVE_SITE_FILE_ID` (`boletim.pdf`).
+* [x] **Task 3 (Google Drive Uploader):** Implementar `src/drive_uploader.py` com suporte a Shared Drives, criação/reuso da hierarquia `{YYYY}/{YYYY-MM-DD}` dentro de `DRIVE_HISTORY_FOLDER_ID` (retornando o `webViewLink` da pasta da semana) e atualização *in-place* do `DRIVE_SITE_FILE_ID` (`boletim.pdf`).
 
-* [ ] **Task 4 (Notificador de E-mail):** Implementar `src/email_notifier.py` para enviar e-mail HTML/texto via SMTP Google Workspace (`smtp.gmail.com:587`) para `ypcom.tech@igrejayonhap.com.br` contendo o link da pasta do Drive e o arquivo `{YYYY-MM-DD}_boletim_whatsapp.png` em anexo.
+* [x] **Task 4 (Notificador de E-mail):** Implementar `src/email_notifier.py` para enviar e-mail HTML/texto via Gmail API v1 (*keyless* com *Domain-Wide Delegation* na conta `SENDER_EMAIL`) para `ypcom.tech@igrejayonhap.com.br` contendo o link da pasta do Drive e o arquivo `{YYYY-MM-DD}_boletim_whatsapp.png` em anexo.
 
 * [ ] **Task 5 (Orquestrador & CLI):** Implementar `src/main.py` integrando todas as etapas com logs estruturados, tratamento de erros e flags `--dry-run` e `--date YYYY-MM-DD`.
 

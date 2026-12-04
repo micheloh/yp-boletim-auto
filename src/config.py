@@ -120,10 +120,10 @@ class Settings:
     drive_site_folder_id: str = ""
     drive_site_file_id: str = ""
 
-    # Notificação por E-mail (Google Workspace)
+    # Notificação por E-mail (Gmail API + Domain-Wide Delegation)
     notify_email_to: str = "ypcom.tech@igrejayonhap.com.br"
-    smtp_sender_email: str = "tecnologia@igrejayonhap.com.br"
-    smtp_app_password: str = ""
+    sender_email: str = "ypcom@igrejayonhap.com.br"
+    gcp_service_account_email: str = ""
 
     # Execução e caminhos
     timezone: str = DEFAULT_TIMEZONE
@@ -160,10 +160,11 @@ class Settings:
             notify_email_to=os.getenv(
                 "NOTIFY_EMAIL_TO", "ypcom.tech@igrejayonhap.com.br"
             ),
-            smtp_sender_email=os.getenv(
-                "SMTP_SENDER_EMAIL", "tecnologia@igrejayonhap.com.br"
+            sender_email=os.getenv(
+                "SENDER_EMAIL",
+                os.getenv("SMTP_SENDER_EMAIL", "ypcom@igrejayonhap.com.br"),
             ),
-            smtp_app_password=os.getenv("SMTP_APP_PASSWORD", ""),
+            gcp_service_account_email=os.getenv("GCP_SERVICE_ACCOUNT_EMAIL", ""),
             timezone=os.getenv("TZ", DEFAULT_TIMEZONE),
             raw_dir=Path(os.getenv("RAW_DIR", str(tmp_root / "canva_raw"))),
             output_dir=Path(os.getenv("OUTPUT_DIR", str(tmp_root / "output"))),

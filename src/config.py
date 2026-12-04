@@ -103,7 +103,7 @@ class Settings:
     """Configurações centralizadas da aplicação."""
 
     gcp_project_id: str = ""
-    gcp_region: str = "southamerica-east1"
+    gcp_region: str = "us-central1"
 
     # Canva Connect API
     canva_client_id: str = ""
@@ -141,7 +141,7 @@ class Settings:
         tmp_root = Path(tempfile.gettempdir())
         return cls(
             gcp_project_id=os.getenv("GCP_PROJECT_ID", ""),
-            gcp_region=os.getenv("GCP_REGION", "southamerica-east1"),
+            gcp_region=os.getenv("GCP_REGION", "us-central1"),
             canva_client_id=os.getenv("CANVA_CLIENT_ID", ""),
             canva_client_secret=os.getenv("CANVA_CLIENT_SECRET", ""),
             canva_refresh_token=os.getenv("CANVA_REFRESH_TOKEN", ""),

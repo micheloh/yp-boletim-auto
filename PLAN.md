@@ -6,7 +6,7 @@ Automatizar o pipeline semanal de geração, diagramação e distribuição do b
 
 ### Gatilhos de Execução
 
-1. **Agendado (Automático):** Toda **sexta-feira às 21h00** (`America/Sao_Paulo`) via Google Cloud Scheduler.
+1. **Agendado (Automático):** Toda **sexta-feira às 20h00** (`America/Sao_Paulo`) via Google Cloud Scheduler.
 
 2. **Manual (Sob demanda):** Acionado a qualquer momento (ex: sábado, após alterações de última hora) via console GCP, CLI ou endpoint/botão interno para a equipe de comunicação.
 
@@ -28,7 +28,7 @@ Automatizar o pipeline semanal de geração, diagramação e distribuição do b
 
   * **Cloud Run Jobs:** Execução *serverless* do container Python.
 
-  * **Cloud Scheduler:** Agendamento semanal (`0 21 * * 5`).
+  * **Cloud Scheduler:** Agendamento semanal (`0 20 * * 5`).
 
   * **Secret Manager:** Armazenamento seguro de tokens OAuth do Canva e credenciais.
 
@@ -40,7 +40,7 @@ Automatizar o pipeline semanal de geração, diagramação e distribuição do b
 
   * Se executado no próprio domingo, usar a data do dia.
 
-  * Se executado de segunda a sábado (ex: sexta às 21h ou sábado), avançar para o domingo imediatamente seguinte.
+  * Se executado de segunda a sábado (ex: sexta às 20h ou sábado), avançar para o domingo imediatamente seguinte.
 
   * Permitir override manual via argumento CLI `--date YYYY-MM-DD`.
 
@@ -165,7 +165,7 @@ yp-boletim-auto/
 
 ```env
 GCP_PROJECT_ID=seu-projeto-gcp
-GCP_REGION=southamerica-east1
+GCP_REGION=us-central1
 
 # Canva Connect API (Projeto de 2 páginas: KR e PT)
 CANVA_CLIENT_ID=
@@ -195,6 +195,6 @@ SENDER_EMAIL=ypcom@igrejayonhap.com.br
 
 * [x] **Task 4 (Notificador de E-mail):** Implementar `src/email_notifier.py` para enviar e-mail HTML/texto via Gmail API v1 (*keyless* com *Domain-Wide Delegation* na conta `SENDER_EMAIL`) para `ypcom.tech@igrejayonhap.com.br` contendo o link da pasta do Drive e o arquivo `{YYYY-MM-DD}_boletim_whatsapp.png` em anexo.
 
-* [ ] **Task 5 (Orquestrador & CLI):** Implementar `src/main.py` integrando todas as etapas com logs estruturados, tratamento de erros e flags `--dry-run` e `--date YYYY-MM-DD`.
+* [x] **Task 5 (Orquestrador & CLI):** Implementar `src/main.py` integrando todas as etapas com logs estruturados, tratamento de erros e flags `--dry-run` e `--date YYYY-MM-DD`.
 
-* [ ] **Task 6 (Container & Deploy GCP):** Criar `Dockerfile` otimizado e script `deploy/setup_gcp.sh` configurando Service Account com permissões mínimas, Secret Manager, Cloud Run Job e Cloud Scheduler (`0 21 * * 5`, timezone `America/Sao_Paulo`), além de script/botão para disparo manual aos sábados.
+* [x] **Task 6 (Container & Deploy GCP):** Criar `Dockerfile` otimizado e scripts `deploy/setup_gcp.sh` / `deploy/setup_gcp.ps1` configurando Service Account com permissões mínimas, Secret Manager, Cloud Run Job e Cloud Scheduler (`0 20 * * 5`, timezone `America/Sao_Paulo`), além de scripts `deploy/trigger_manual.sh` / `deploy/trigger_manual.ps1` (e botão nativo no Console GCP) para disparo manual aos sábados.

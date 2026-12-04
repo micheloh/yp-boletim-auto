@@ -1,0 +1,28 @@
+# Controle de versão e ambientes locais
+.git
+.gitignore
+.gitattributes
+.antigravitycli
+.venv
+venv
+ENV
+env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Segredos e credenciais locais (NUNCA incluir na imagem)
+.env
+.env.*
+credentials/
+secrets/
+*.json
+
+# Artefatos locais, testes e scripts de deploy
+output/
+tmp/
+tests/
+deploy/
+PLAN.md
+README.md
+requirements-dev.txt

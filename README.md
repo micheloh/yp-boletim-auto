@@ -163,7 +163,7 @@ Existe uma Service Account criada no projeto Google Cloud da igreja (consulte o 
      ```text
      https://www.googleapis.com/auth/gmail.send
      ```
-4. No `.env`, confira `SENDER_EMAIL` (ex.: `remetente@seudominio.com.br`) e `NOTIFY_EMAIL_TO` (ex.: `comunicacao@seudominio.com.br`).
+4. No `.env`, confira `SENDER_EMAIL` (ex.: `remetente@seudominio.com.br`) e `NOTIFY_EMAIL_TO` (ex.: `comunicacao@seudominio.com.br` ou `comunicacao@seudominio.com.br;email2@seudominio.com.br` caso queira enviar para mais destinatários).
 5. Teste o envio (use `--to` para enviar primeiro ao seu próprio e-mail antes do grupo):
    ```powershell
    python -m src.email_notifier send-test --to seu.email@seudominio.com.br
